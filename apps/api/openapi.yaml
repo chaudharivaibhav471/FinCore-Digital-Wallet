@@ -1,0 +1,170 @@
+
+openapi: 3.0.3
+
+info:
+  title: FinCore Digital Wallet API
+  description: REST API for customer authentication, wallet management, transaction history and transfers.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:4000
+    description: Local development server
+
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Wallet
+  - name: Transfers
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Check API and database health
+      responses:
+        "200":
+          description: API and database are healthy
+        "503":
+          description: Database unavailable
+
+  /api/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new customer and create a wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fullName
+                - email
+                - password
+              properties:
+                fullName:
+                  type: string
+                  example: Vaibhav Chaudhari
+                email:
+                  type: string
+                  format: email
+                  example: customer@example.com
+                password:
+                  type: string
+                  minLength: 8
+                  example: ExamplePass@123
+      responses:
+        "201":
+          description: Customer and wallet created
+        "400":
+          description: Invalid registration details
+        "409":
+          description: Email already registered
+
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Authenticate a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        "200":
+          description: JWT access token returned
+        "400":
+          description: Missing credentials
+        "401":
+          description: Invalid credentials
+
+  /api/wallet:
+    get:
+      tags:
+        - Wallet
+      summary: Get customer wallets and balances
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Wallet information returned
+        "401":
+          description: Authentication required
+
+  /api/wallet/transactions:
+    get:
+      tags:
+        - Wallet
+      summary: Get the customer's latest transactions
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Transaction history returned
+        "401":
+          description: Authentication required
+
+  /api/transfers:
+    post:
+      tags:
+        - Transfers
+      summary: Transfer funds to another wallet
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: The implementation currently accepts idempotencyKey in the JSON request body.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - recipientWalletId
+                - amount
+                - idempotencyKey
+              properties:
+                recipientWalletId:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+                  exclusiveMinimum: 0
+                  example: 250.00
+                idempotencyKey:
+                  type: string
+                  example: transfer-demo-001
+      responses:
+        "201":
+          description: Transfer posted successfully
+        "400":
+          description: Invalid transfer or insufficient funds
+        "401":
+          description: Authentication required
+        "409":
+          description: Idempotency key already used
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

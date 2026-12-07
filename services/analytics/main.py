@@ -1,0 +1,1 @@
+from fastapi import FastAPI\napp=FastAPI(title='FinCore Analytics',version='1.0.0')\n@app.get('/health')\ndef health(): return {'status':'ok','service':'fincore-analytics'}\n@app.get('/api/v1/analytics/overview')\ndef overview(): return {'wallets':0,'transactions':0,'volume':0.0,'note':'Connect reporting queries to PostgreSQL for live metrics.'}\n
